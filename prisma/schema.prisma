@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Таблица слов
+model Word {
+  id          String     @id @default(cuid())
+  text        String     @unique
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  usedWords   UsedWord[]
+
+  @@map("words")
+}
+
+// Таблица команд
+model Team {
+  id          String     @id @default(cuid())
+  name        String
+  score       Int        @default(0)
+  gameId      String
+  game        Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  usedWords   UsedWord[]
+
+  @@map("teams")
+}
+
+// Таблица игр
+model Game {
+  id              String     @id @default(cuid())
+  status          String     @default("active") // active, finished, paused
+  pointsToWin     Int        @default(50) // Количество баллов для победы
+  roundTimeSeconds Int       @default(60) // Время за раунд в секундах
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  teams           Team[]
+  rounds          Round[]
+
+  @@map("games")
+}
+
+// Таблица раундов
+model Round {
+  id          String     @id @default(cuid())
+  number      Int
+  gameId      String
+  game        Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  status      String     @default("active") // active, finished
+  startTime   DateTime   @default(now())
+  endTime     DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  usedWords   UsedWord[]
+
+  @@unique([gameId, number])
+  @@map("rounds")
+}
+
+// Таблица использованных слов
+model UsedWord {
+  id          String     @id @default(cuid())
+  wordId      String
+  word        Word       @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  teamId      String
+  team        Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  roundId     String
+  round       Round     @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  guessed     Boolean    @default(false)
+  skipped     Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+
+  @@unique([roundId, wordId, teamId])
+  @@map("used_words")
+}
